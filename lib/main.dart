@@ -183,7 +183,7 @@ class KlipaApiService {
     }
   }
 
-  Future> fetchClientStatus(String eik) async {
+  Future<Map<String, dynamic>> fetchClientStatus(String eik) async {
     final uri = Uri.parse('$baseUrl/api/clients/$eik/status');
     final resp = await http.get(uri);
     if (resp.statusCode != 200) {
