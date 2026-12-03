@@ -18,6 +18,18 @@ jobs:
           flutter-version: '3.27.0'
           channel: 'stable'
 
+      - name: Backup user files and generate Android project if missing
+        run: |
+          mkdir -p /tmp/klipa_backup
+          cp pubspec.yaml /tmp/klipa_backup/pubspec.yaml
+          cp lib/main.dart /tmp/klipa_backup/main.dart
+          if [ ! -d "android" ]; then
+            flutter create . --project-name klipa --org com.klipa.app
+          fi
+          cp /tmp/klipa_backup/pubspec.yaml pubspec.yaml
+          mkdir -p lib
+          cp /tmp/klipa_backup/main.dart lib/main.dart
+
       - name: Install dependencies
         run: flutter pub get
 
