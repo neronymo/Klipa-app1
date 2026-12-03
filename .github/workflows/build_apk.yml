@@ -1,94 +1,64 @@
-name: Build Klipa APK
+
+name: Build Klipa Mobile APK
 
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches:
+      - main
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout code
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Java 17
+      - name: Set up Java
         uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
+          distribution: temurin
           java-version: '17'
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.27.0'
-          channel: 'stable'
+          channel: stable
+          cache: true
 
-      - name: Backup user files and generate Android project if missing
+      - name: Generate Android project if missing
         run: |
-          mkdir -p /tmp/klipa_backup
-          cp pubspec.yaml /tmp/klipa_backup/pubspec.yaml
-          cp lib/main.dart /tmp/klipa_backup/main.dart
-          if [ ! -d "android" ]; then
-            flutter create . --project-name klipa --org com.klipa.app
+          if [ ! -f android/gradlew ]; then
+            flutter create . \
+              --project-name klipa \
+              --org com.klipa.app \
+              --platforms android
           fi
-          cp /tmp/klipa_backup/pubspec.yaml pubspec.yaml
-          mkdir -p lib
-          cp /tmp/klipa_backup/main.dart lib/main.dart
-
-      - name: Configure Android manifest and Gradle versions
-        run: |
-          python3 - << 'EOF'
-          from pathlib import Path
-          import re
-
-          manifest_path = Path("android/app/src/main/AndroidManifest.xml")
-          if manifest_path.exists():
-              content = manifest_path.read_text(encoding="utf-8")
-              content = re.sub(
-                  r'android:label="[^"]*"',
-                  'android:label="Клипа"',
-                  content,
-                  count=1,
-              )
-              internet_perm = '<uses-permission android:name="android.permission.INTERNET"/>'
-              if internet_perm not in content:
-                  content = content.replace(
-                      "<application",
-                      f"{internet_perm}\n    <application",
-                      1,
-                  )
-              manifest_path.write_text(content, encoding="utf-8")
-
-          settings_path = Path("android/settings.gradle")
-          if settings_path.exists():
-              scontent = settings_path.read_text(encoding="utf-8")
-              scontent = re.sub(
-                  r'(com\.android\.application"\s+version\s+")[^"]+(")',
-                  r'\g<1>8.6.0\g<2>',
-                  scontent,
-              )
-              settings_path.write_text(scontent, encoding="utf-8")
-
-          wrapper_path = Path("android/gradle/wrapper/gradle-wrapper.properties")
-          if wrapper_path.exists():
-              wcontent = wrapper_path.read_text(encoding="utf-8")
-              wcontent = re.sub(
-                  r'distributionUrl=.*',
-                  r'distributionUrl=https\://services.gradle.org/distributions/gradle-8.9-all.zip',
-                  wcontent,
-              )
-              wrapper_path.write_text(wcontent, encoding="utf-8")
-          EOF
 
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Build release APK
+      - name: Analyze application
+        run: flutter analyze
+
+      - name: Build APK
         run: flutter build apk --release
 
-      - name: Upload APK artifact
+      - name: Verify APK
+        run: |
+          APK="build/app/outputs/flutter-apk/app-release.apk"
+          test -s "$APK"
+          file "$APK"
+
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Klipa-Android-APK
+          name: Klipa-Mobile-APK
           path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
