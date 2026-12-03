@@ -12,11 +12,11 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Set up Java
+      - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '21'
+          java-version: '17'
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -36,10 +36,50 @@ jobs:
           mkdir -p lib
           cp /tmp/klipa_backup/main.dart lib/main.dart
 
-      - name: Upgrade Gradle wrapper
+      - name: Configure Android manifest and Gradle versions
         run: |
-          cd android
-          ./gradlew wrapper --gradle-version 8.11.1 --distribution-type all
+          python3 - << 'EOF'
+          from pathlib import Path
+          import re
+
+          manifest_path = Path("android/app/src/main/AndroidManifest.xml")
+          if manifest_path.exists():
+              content = manifest_path.read_text(encoding="utf-8")
+              content = re.sub(
+                  r'android:label="[^"]*"',
+                  'android:label="Клипа"',
+                  content,
+                  count=1,
+              )
+              internet_perm = '<uses-permission android:name="android.permission.INTERNET"/>'
+              if internet_perm not in content:
+                  content = content.replace(
+                      "<application",
+                      f"{internet_perm}\n    <application",
+                      1,
+                  )
+              manifest_path.write_text(content, encoding="utf-8")
+
+          settings_path = Path("android/settings.gradle")
+          if settings_path.exists():
+              scontent = settings_path.read_text(encoding="utf-8")
+              scontent = re.sub(
+                  r'(com\.android\.application"\s+version\s+")[^"]+(")',
+                  r'\g<1>8.6.0\g<2>',
+                  scontent,
+              )
+              settings_path.write_text(scontent, encoding="utf-8")
+
+          wrapper_path = Path("android/gradle/wrapper/gradle-wrapper.properties")
+          if wrapper_path.exists():
+              wcontent = wrapper_path.read_text(encoding="utf-8")
+              wcontent = re.sub(
+                  r'distributionUrl=.*',
+                  r'distributionUrl=https\://services.gradle.org/distributions/gradle-8.9-all.zip',
+                  wcontent,
+              )
+              wrapper_path.write_text(wcontent, encoding="utf-8")
+          EOF
 
       - name: Install dependencies
         run: flutter pub get
