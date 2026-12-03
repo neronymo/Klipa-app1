@@ -1,7 +1,9 @@
+
 name: klipa
-description: Мобилно приложение Клипа за снимане и изпращане на фактури към счетоводител.
+description: Klipa - мобилно приложение за документи и счетоводство.
 publish_to: 'none'
-version: 0.1.0+1
+
+version: 1.0.0+1
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -9,10 +11,14 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+
+  cupertino_icons: ^1.0.8
   image_picker: ^1.1.2
   image: ^4.3.0
   shared_preferences: ^2.3.3
-  http: ^1.2.2
+  path_provider: ^2.1.5
+  file_picker: ^8.1.7
+  share_plus: ^10.1.4
 
 dev_dependencies:
   flutter_test:
